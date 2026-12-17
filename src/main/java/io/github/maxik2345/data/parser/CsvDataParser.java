@@ -18,8 +18,7 @@ import static java.nio.file.Files.newBufferedReader;
 public class CsvDataParser implements DataParser {
     @Override
     public List<DataRecord> parse(Path path) throws IOException {
-        CSVFormat format = CSVFormat
-                .DEFAULT
+        CSVFormat format = CSVFormat.DEFAULT
                 .builder()
                 .setDelimiter(';')
                 .setHeader()
@@ -27,7 +26,7 @@ public class CsvDataParser implements DataParser {
                 .get();
 
         try (BufferedReader file = newBufferedReader(path);
-             CSVParser parser = fileParse(format, file, path)) {
+             CSVParser parser = openParser(format, file, path)) {
             List<String> headers = parser.getHeaderNames();
 
             for (String required : List.of("city", "street", "house", "floor")) {
@@ -48,7 +47,7 @@ public class CsvDataParser implements DataParser {
         }
     }
 
-    private static CSVParser fileParse(CSVFormat format, BufferedReader file, Path path)
+    private static CSVParser openParser(CSVFormat format, BufferedReader file, Path path)
             throws IOException {
         try {
             return format.parse(file);

@@ -7,6 +7,5 @@ import java.nio.file.Path;
 import java.util.List;
 
 public interface DataParser {
-
     List<DataRecord> parse(Path path) throws IOException;
 }
