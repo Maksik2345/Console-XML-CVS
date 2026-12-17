@@ -18,15 +18,12 @@ public class DataStatistics {
         return counts;
     }
 
-    public Map<String, int[]> countBuildingsByCity(Set<DataRecord> uniqueRecords) {
-        Map<String, int[]> countsByCity = new HashMap<>();
+    public Map<String, FloorCounts> countBuildingsByCity(Set<DataRecord> uniqueRecords) {
+        Map<String, FloorCounts> countsByCity = new HashMap<>();
 
         for (DataRecord record : uniqueRecords) {
-            int[] counts = countsByCity.computeIfAbsent(record.city(), city -> new int[5]);
-            int floor = record.floor();
-            if (floor >= 1 && floor <= 5) {
-                counts[floor - 1]++;
-            }
+            countsByCity.compute(record.city(), (city, counts) ->
+                    (counts == null ? FloorCounts.ZERO : counts).increment(record.floor()));
         }
 
         return countsByCity;

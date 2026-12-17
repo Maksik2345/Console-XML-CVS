@@ -1,17 +1,17 @@
 package io.github.maxik2345.data;
 
 import io.github.maxik2345.data.model.DataRecord;
-import io.github.maxik2345.data.parser.CsvDataParser;
 import io.github.maxik2345.data.parser.DataParser;
-import io.github.maxik2345.data.parser.XmlDataParser;
+import io.github.maxik2345.data.parser.ParserFactory;
+import io.github.maxik2345.data.parser.UnsupportedFormatException;
 import io.github.maxik2345.data.statistics.DataStatistics;
+import io.github.maxik2345.data.statistics.FloorCounts;
 
 import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
 
@@ -21,7 +21,7 @@ public class App {
     public void run() {
         try (Scanner scanner = new Scanner(System.in)) {
             while (true) {
-                System.out.print("Введите путь к CSV или XML (exit — выход): ");
+                System.out.print("Введите путь к файлу (exit — выход): ");
                 if (!scanner.hasNextLine()) {
                     return;
                 }
@@ -41,36 +41,26 @@ public class App {
                     System.out.println("Файл не найден: " + e.getFile());
                 } catch (InvalidPathException e) {
                     System.out.println("Некорректный путь: " + e.getReason());
-                } catch (IOException e) {
+                } catch (IOException | UnsupportedFormatException e) {
                     System.out.println("Ошибка: " + e.getMessage());
                 }
             }
         }
     }
 
-    private void processFile(Path path) throws IOException {
-        DataParser parser = selectParser(path);
+    private void processFile(Path path) throws IOException, UnsupportedFormatException {
+        DataParser parser = ParserFactory.forPath(path);
 
         long start = System.nanoTime();
         List<DataRecord> records = parser.parse(path);
         Map<DataRecord, Integer> occurrences = statistics.countOccurrences(records);
-        Map<String, int[]> buildingsByCity = statistics.countBuildingsByCity(occurrences.keySet());
+        Map<String, FloorCounts> buildingsByCity =
+                statistics.countBuildingsByCity(occurrences.keySet());
         double elapsedMillis = (System.nanoTime() - start) / 1_000_000.0;
 
         printDuplicates(occurrences);
         printBuildingsByCity(buildingsByCity);
         System.out.printf("Время обработки: %.3f мс%n%n", elapsedMillis);
-    }
-
-    private static DataParser selectParser(Path path) throws IOException {
-        String filename = path.toString().toLowerCase(Locale.ROOT);
-        if (filename.endsWith(".csv")) {
-            return new CsvDataParser();
-        }
-        if (filename.endsWith(".xml")) {
-            return new XmlDataParser();
-        }
-        throw new IOException("Поддерживаются файлы с расширением .csv или .xml");
     }
 
     private static void printDuplicates(Map<DataRecord, Integer> occurrences) {
@@ -90,12 +80,10 @@ public class App {
         }
     }
 
-    private static void printBuildingsByCity(Map<String, int[]> buildingsByCity) {
+    private static void printBuildingsByCity(Map<String, FloorCounts> buildingsByCity) {
         System.out.println("Количество зданий по этажности:");
-        for (Map.Entry<String, int[]> entry : buildingsByCity.entrySet()) {
-            int[] counts = entry.getValue();
-            System.out.printf("%s — 1 эт.: %d, 2 эт.: %d, 3 эт.: %d, 4 эт.: %d, 5 эт.: %d%n",
-                    entry.getKey(), counts[0], counts[1], counts[2], counts[3], counts[4]);
+        for (Map.Entry<String, FloorCounts> entry : buildingsByCity.entrySet()) {
+            System.out.printf("%s — %s%n", entry.getKey(), entry.getValue().format());
         }
     }
 }
